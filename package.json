@@ -1,0 +1,162 @@
+{
+  "name": "clipfile-ssh",
+  "displayName": "ClipFile SSH",
+  "description": "Paste local files, folders and screenshots into a Remote-SSH workspace and insert their paths in your editor or terminal.",
+  "version": "0.1.0",
+  "publisher": "xt2357",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xt2357/clipfile-ssh"
+  },
+  "bugs": {
+    "url": "https://github.com/xt2357/clipfile-ssh/issues"
+  },
+  "homepage": "https://github.com/xt2357/clipfile-ssh#readme",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "clipboard",
+    "remote-ssh",
+    "upload",
+    "paste",
+    "screenshot",
+    "terminal"
+  ],
+  "icon": "assets/icon.png",
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "clipfile-ssh.paste",
+        "category": "ClipFile SSH",
+        "title": "Upload and Paste Path"
+      },
+      {
+        "command": "clipfile-ssh.pasteTerminal",
+        "category": "ClipFile SSH",
+        "title": "Paste into Terminal"
+      },
+      {
+        "command": "clipfile-ssh.pasteEditor",
+        "category": "ClipFile SSH",
+        "title": "Paste into Editor"
+      },
+      {
+        "command": "clipfile-ssh.clean",
+        "category": "ClipFile SSH",
+        "title": "Clean Uploaded Files"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "clipfile-ssh.pasteTerminal",
+          "when": "false"
+        },
+        {
+          "command": "clipfile-ssh.pasteEditor",
+          "when": "false"
+        }
+      ]
+    },
+    "configurationDefaults": {
+      "terminal.integrated.commandsToSkipShell": [
+        "clipfile-ssh.pasteTerminal"
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "clipfile-ssh.pasteTerminal",
+        "when": "terminalFocus",
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v"
+      },
+      {
+        "command": "clipfile-ssh.pasteEditor",
+        "when": "editorTextFocus",
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v"
+      }
+    ],
+    "configuration": {
+      "title": "ClipFile SSH",
+      "properties": {
+        "clipfile-ssh.maxTotalSizeMb": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 50,
+          "description": "Maximum combined file size per paste in MiB."
+        },
+        "clipfile-ssh.maxFilesPerPaste": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 200,
+          "description": "Maximum number of regular files per paste, including folder contents."
+        },
+        "clipfile-ssh.retentionDays": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 30,
+          "description": "Delete uploads older than this many days after a successful paste. Zero disables automatic cleanup."
+        },
+        "clipfile-ssh.maxItems": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 200,
+          "description": "Maximum retained top-level uploads. The current paste is always kept. Zero disables the count limit."
+        },
+        "clipfile-ssh.insertTemplate": {
+          "type": "string",
+          "default": "{path}",
+          "description": "Text inserted for each item. Supports {path}, {relativePath} and {name}."
+        },
+        "clipfile-ssh.quoteStyle": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "none",
+            "single",
+            "double"
+          ],
+          "default": "auto",
+          "description": "How to quote paths substituted into the template."
+        },
+        "clipfile-ssh.bracketedPaste": {
+          "type": "boolean",
+          "default": true,
+          "description": "Surround terminal input with bracketed-paste sequences."
+        },
+        "clipfile-ssh.clearClipboardAfterUpload": {
+          "type": "boolean",
+          "default": false,
+          "description": "Replace the local clipboard with empty text after inserting uploaded paths."
+        },
+        "clipfile-ssh.showNotification": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show upload progress and completion in notifications instead of the status bar."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js",
+    "test": "esbuild test/*.test.ts --bundle --platform=node --format=cjs --alias:vscode=./test/vscode.ts --outdir=.test && node --test .test/*.test.js",
+    "vscode:prepublish": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/vscode": "1.105.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

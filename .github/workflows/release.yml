@@ -1,0 +1,77 @@
+name: Release ClipFile SSH
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Match the tag to the manifest
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Expected tag v$version, got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          echo "VSIX=clipfile-ssh-$version.vsix" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npx --yes @vscode/vsce@4.1.1 package
+      - name: Attach the package to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if assets=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'); then
+            if grep -Fxq "$VSIX" <<< "$assets"; then
+              gh release download "$GITHUB_REF_NAME" --pattern "$VSIX" --clobber
+            else
+              gh release upload "$GITHUB_REF_NAME" "$VSIX"
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" "$VSIX" --verify-tag --generate-notes
+          fi
+      - name: Publish the release asset to Visual Studio Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          : "${VSCE_PAT:?Set the VSCE_PAT repository secret}"
+          npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --skip-duplicate
+      - name: Publish to Open VSX when configured
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [[ -n "$OVSX_PAT" ]]; then
+            npx --yes ovsx@1.4.0 publish "$VSIX" --skip-duplicate
+          fi
