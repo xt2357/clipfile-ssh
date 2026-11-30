@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -66,8 +67,11 @@ jobs:
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
-          : "${VSCE_PAT:?Set the VSCE_PAT repository secret}"
-          npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --skip-duplicate
+          if [[ -n "$VSCE_PAT" ]]; then
+            npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --skip-duplicate
+          else
+            npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath "$VSIX" --skip-duplicate
+          fi
       - name: Publish to Open VSX when configured
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
